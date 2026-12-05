@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+data/*.pcap
+data/*.pcapng
+data/*.csv
+src/models/artifacts/*.pkl
+src/models/artifacts/*.txt
+alerts_stream.jsonl
+pipeline_stats.json
