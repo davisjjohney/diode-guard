@@ -3,6 +3,7 @@ import json
 import random
 import socket
 import time
+import os
 from pathlib import Path
 
 from src.alerts.alert_schema import ThreatAlert
@@ -13,13 +14,19 @@ STATS_FILE = Path("pipeline_stats.json")
 
 def write_stats(flows_processed: int, start_time: float, last_latency_ms: float) -> None:
     elapsed = max(time.time() - start_time, 1e-6)
-    stats = {
-        "flows_processed": flows_processed,
-        "sustained_flows_per_sec": round(flows_processed / elapsed, 2),
-        "last_latency_ms": round(last_latency_ms, 2),
-        "uptime_sec": round(elapsed, 1),
-    }
-    STATS_FILE.write_text(json.dumps(stats), encoding="utf-8")
+    tmp_file = STATS_FILE.with_suffix(".tmp")
+    tmp_file.write_text(
+        json.dumps(
+            {
+                "flows_processed": flows_processed,
+                "sustained_flows_per_sec": round(flows_processed / elapsed, 2),
+                "last_latency_ms": round(last_latency_ms, 2),
+                "uptime_sec": round(elapsed, 1),
+            }
+        ),
+        encoding="utf-8",
+    )
+    os.replace(tmp_file, STATS_FILE)
 
 
 def emit_alert(alert: ThreatAlert) -> None:

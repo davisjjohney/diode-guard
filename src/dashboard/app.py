@@ -12,19 +12,29 @@ st.set_page_config(page_title="DiodeGuard | Unidirectional NIDS", layout="wide")
 st.title("DiodeGuard — Unidirectional IP Threat Detection")
 st.caption("Passive Data-Diode Enclave Monitor • Zero Return Path • No Payload Decryption")
 
-
 def load_alerts(limit: int = 200) -> pd.DataFrame:
     if not ALERTS_FILE.exists():
         return pd.DataFrame()
     lines = ALERTS_FILE.read_text(encoding="utf-8").splitlines()[-limit:]
-    records = [json.loads(line) for line in lines if line.strip()]
+    records = []
+    for line in lines:
+        if line.strip():
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
     return pd.DataFrame(records)
 
 
 def load_stats() -> dict:
+    default = {"flows_processed": 0, "sustained_flows_per_sec": 0.0, "last_latency_ms": 0.0}
     if not STATS_FILE.exists():
-        return {"flows_processed": 0, "sustained_flows_per_sec": 0.0, "last_latency_ms": 0.0}
-    return json.loads(STATS_FILE.read_text(encoding="utf-8"))
+        return default
+    try:
+        raw = STATS_FILE.read_text(encoding="utf-8").strip()
+        return json.loads(raw) if raw else default
+    except (json.JSONDecodeError, OSError):
+        return default
 
 
 with st.sidebar:
