@@ -15,18 +15,23 @@ STATS_FILE = Path("pipeline_stats.json")
 def write_stats(flows_processed: int, start_time: float, last_latency_ms: float) -> None:
     elapsed = max(time.time() - start_time, 1e-6)
     tmp_file = STATS_FILE.with_suffix(".tmp")
-    tmp_file.write_text(
-        json.dumps(
-            {
-                "flows_processed": flows_processed,
-                "sustained_flows_per_sec": round(flows_processed / elapsed, 2),
-                "last_latency_ms": round(last_latency_ms, 2),
-                "uptime_sec": round(elapsed, 1),
-            }
-        ),
-        encoding="utf-8",
+    payload = json.dumps(
+        {
+            "flows_processed": flows_processed,
+            "sustained_flows_per_sec": round(flows_processed / elapsed, 2),
+            "last_latency_ms": round(last_latency_ms, 2),
+            "uptime_sec": round(elapsed, 1),
+        }
     )
-    os.replace(tmp_file, STATS_FILE)
+    tmp_file.write_text(payload, encoding="utf-8")
+
+    # On Windows, os.replace can raise WinError 5 if Streamlit is reading the file at the exact same ms.
+    for _ in range(5):
+        try:
+            os.replace(tmp_file, STATS_FILE)
+            return
+        except PermissionError:
+            time.sleep(0.01)
 
 
 def emit_alert(alert: ThreatAlert) -> None:
