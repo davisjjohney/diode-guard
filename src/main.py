@@ -5,6 +5,7 @@ import socket
 import time
 import os
 from pathlib import Path
+from src.models.inference_engine import predict_window
 
 from src.alerts.alert_schema import ThreatAlert
 
@@ -124,15 +125,7 @@ def run_udp_diode_listener(host: str = "127.0.0.1", port: int = 9999) -> None:
             t0 = time.perf_counter()
             p = json.loads(data.decode("utf-8"))
             latency_ms = (time.perf_counter() - t0) * 1000
-            alert = ThreatAlert.create(
-                flow_id=p.get("flow_id", "unknown"),
-                src_ip=p.get("src_ip", "0.0.0.0"),
-                dst_ip=p.get("dst_ip", "0.0.0.0"),
-                threat_class=p.get("threat_class", "BENIGN"),
-                confidence_score=float(p.get("confidence_score", 0.8)),
-                evidence=p.get("evidence", {}),
-                latency_ms=latency_ms,
-            )
+            alert = predict_window(p)
             emit_alert(alert)
             count += 1
             write_stats(count, start_time, latency_ms)
